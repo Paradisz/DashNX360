@@ -1,6 +1,7 @@
 #include "home_menu.hpp"
 #include "homebrew_loader.hpp"
 #include "title_override.hpp"
+#include <cstdio>
 
 #ifdef DASHX_HOME
 extern "C" {
@@ -25,10 +26,19 @@ struct SelectedUserArgument {
 };
 static_assert(sizeof(SelectedUserArgument) == 0x88);
 
+void logLaunchFailure(u64 title, const char* stage, Result result) {
+    if (R_SUCCEEDED(result)) return;
+    if (auto* file = std::fopen("sdmc:/switch/dashx360switch/launch.log", "a")) {
+        std::fprintf(file, "%s title=%016llX rc=0x%08X\n", stage,
+                     static_cast<unsigned long long>(title), static_cast<unsigned>(result));
+        std::fclose(file);
+    }
+}
+
 }
 
 HomeMenu::HomeMenu() {
-    if (enabled()) clearTitleOverride();
+    if (enabled()) logLaunchFailure(0, "recover-override", clearTitleOverride());
 }
 
 HomeMenu::~HomeMenu() {
@@ -37,11 +47,13 @@ HomeMenu::~HomeMenu() {
     appletApplicationClose(&game);
 }
 
-void HomeMenu::clearLaunchOverride() {
-    if (!titleOverrideArmed) return;
-    titleOverrideArmed = false;
+Result HomeMenu::clearLaunchOverride() {
+    if (!armedOverrideTitle) return 0;
     const Result result = clearTitleOverride();
+    logLaunchFailure(armedOverrideTitle, "clear-title-override", result);
     if (launchCode) launchCode->logStage("clear-title-override", result);
+    if (R_SUCCEEDED(result)) armedOverrideTitle = 0;
+    return result;
 }
 
 bool HomeMenu::enabled() {
@@ -100,23 +112,28 @@ Result HomeMenu::start(u64 title, const AccountUid& user, const HomebrewTarget* 
     closePending = false;
     launchCode.reset();
     std::unique_ptr<HomebrewCode> code;
-    const Result cleared = clearTitleOverride();
-    if (R_FAILED(cleared)) return cleared;
+    if (armedOverrideTitle && (target || title == armedOverrideTitle)) {
+        const Result cleared = clearLaunchOverride();
+        if (R_FAILED(cleared)) return cleared;
+    }
     if (target) {
         code = std::make_unique<HomebrewCode>();
         const Result registered = code->start(title, false);
         if (R_FAILED(registered)) return registered;
+        overrideCleanupAttempted = false;
+        armedOverrideTitle = title;
         const Result armed = armTitleOverride(title);
         code->logStage("arm-title-override", armed);
         if (R_FAILED(armed)) {
-            code->logStage("clear-title-override", clearTitleOverride());
+            clearLaunchOverride();
             return armed;
         }
     }
     Result result = appletCreateApplication(&game, title);
     if (code) code->logStage("create-application", result);
+    else logLaunchFailure(title, "create-application", result);
     if (R_FAILED(result)) {
-        if (code) code->logStage("clear-title-override", clearTitleOverride());
+        if (code) clearLaunchOverride();
         return result;
     }
 
@@ -146,8 +163,9 @@ Result HomeMenu::start(u64 title, const AccountUid& user, const HomebrewTarget* 
     if (R_SUCCEEDED(result)) result = appletUnlockForeground();
     if (R_SUCCEEDED(result)) result = appletApplicationStart(&game);
     if (code) code->logStage("start-application", result);
+    else logLaunchFailure(title, "start-application", result);
     if (R_FAILED(result)) {
-        if (code) code->logStage("clear-title-override", clearTitleOverride());
+        if (code) clearLaunchOverride();
         appletApplicationClose(&game);
         return result;
     }
@@ -155,9 +173,8 @@ Result HomeMenu::start(u64 title, const AccountUid& user, const HomebrewTarget* 
     launchCode = std::move(code);
     result = appletApplicationRequestForApplicationToGetForeground(&game);
     if (R_SUCCEEDED(result)) foreground = true;
-    titleOverrideArmed = target != nullptr;
     if (launchCode) launchCode->logStage("foreground-application", result);
-    if (titleOverrideArmed && launchCode->codeSessionClosed()) clearLaunchOverride();
+    else logLaunchFailure(title, "foreground-application", result);
     return result;
 }
 
@@ -176,7 +193,10 @@ void HomeMenu::showHome() {
 bool HomeMenu::update(bool& redraw) {
     if (!enabled()) return appletMainLoop();
     if (launchCode) launchCode->flushTrace();
-    if (titleOverrideArmed && launchCode->codeSessionClosed()) clearLaunchOverride();
+    if (armedOverrideTitle && !overrideCleanupAttempted && launchCode && launchCode->codeSessionClosed()) {
+        overrideCleanupAttempted = true;
+        clearLaunchOverride();
+    }
 
     u32 message = 0;
     if (R_SUCCEEDED(appletGetMessage(&message))) {

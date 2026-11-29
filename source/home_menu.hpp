@@ -26,7 +26,8 @@ private:
     u64 titleId = 0;
     bool foreground = false;
     bool closePending = false;
-    bool titleOverrideArmed = false;
-    void clearLaunchOverride();
+    u64 armedOverrideTitle = 0;
+    bool overrideCleanupAttempted = false;
+    Result clearLaunchOverride();
     void showHome();
 };
