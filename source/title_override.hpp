@@ -1,0 +1,6 @@
+#pragma once
+
+#include <switch.h>
+
+Result armTitleOverride(u64 programId);
+Result clearTitleOverride();

@@ -1,0 +1,15 @@
+/build/
+/*.elf
+/*.nacp
+/*.nro
+
+/build-home/
+/*.nso
+/*.npdm
+/*.nsp
+
+/loader/build/
+/loader/hbl.elf
+/loader/hbl.nso
+/loader/hbl.npdm
+/loader/hbl.nsp

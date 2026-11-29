@@ -1,0 +1,46 @@
+# DashNX360
+
+**The Xbox 360 dashboard experience, rebuilt as a Nintendo Switch HOME menu.**
+
+DashNX360 brings the Metro dashboard, Blades, and Xbox Guide to a Switch running Atmosphère. Browse your installed games and homebrew, pin favorites, and pick up where you left off with the HOME button.
+
+[**Download v1.7.6**](https://github.com/Paradisz/DashNX360/releases/tag/v1.7.6) · [HOME setup and rollback](home/README.md) · [Code reuse](LICENSE.md)
+
+## What’s inside
+
+| Feature | What you can do |
+| --- | --- |
+| **Metro & Blades** | Switch dashboard styles, browse My Games, and open the Guide. |
+| **Games & profiles** | Select a local user, launch installed games, and resume or close a running game. |
+| **My Apps** | Launch the selected `.nro` in Applet Mode or through the host title you select in Settings. |
+| **System settings** | Adjust brightness and volume, switch saved Wi‑Fi networks, edit IPv4 and DNS settings, and pair controllers or Bluetooth audio devices. |
+
+## Install v1.7.6
+
+- **HOME replacement** — Use the HOME ZIP on an Atmosphère EmuMMC setup. Back up any existing HOME replacement, copy the contents of `sd-root/` to the SD root, and reboot into the same EmuMMC. Keep `switch/dashx360switch/state.txt` when upgrading to preserve your settings. See the [HOME guide](home/README.md) for the file layout and rollback steps.
+- **Homebrew Menu app** — Copy the NRO into `switch/` and open it from the Homebrew Menu. System-level controls and direct title override are features of the HOME build.
+
+v1.7.6 is the release baseline for this repository. The HOME and NRO builds and release archives were checked off-device. Wi‑Fi switching and Bluetooth pairing still need Switch testing. Bluetooth audio requires firmware 13.0.0 or later.
+
+## Build from source
+
+Install devkitPro’s `switch-dev` toolchain and set `DEVKITPRO`.
+
+```sh
+make
+make HOME_MENU=1
+build_romfs romfs home.romfs
+```
+
+The first command builds `DashX360Switch.nro`. The HOME target builds `DashX360Home.nsp`. To assemble the HOME install, pair the NSP and RomFS with the [bundled uLoader build](uLoader-source/README.txt) and follow the [SD layout](home/README.md).
+
+## Credits and reuse
+
+Feel free to use, modify, and share the original DashNX360 code in your own projects. See the [reuse terms](LICENSE.md) and retain the notices for any third-party code you use.
+
+AI assisted extensively with the Switch port, including implementation, debugging, and build packaging.
+
+- [DashX360 by ZivvoZ](https://github.com/ZivvoZ/dashx360) provided the dashboard reference and associated assets.
+- [HomemadeNX](https://github.com/Paradisz/HomemadeNX) supplied the uLoader used by the HOME build. Its source and license are in [uLoader-source](uLoader-source/).
+- [switchbrew nx-hbloader](https://github.com/switchbrew/nx-hbloader) is credited in the earlier loader source under [loader](loader/).
+- Xbox artwork, sounds, and trademarks belong to Microsoft and their respective rights holders.
