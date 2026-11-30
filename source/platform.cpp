@@ -10,7 +10,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_NO_STDIO
-#define STBI_MAX_DIMENSIONS 1024
+#define STBI_MAX_DIMENSIONS 2048
 #include "stb_image.h"
 
 namespace {

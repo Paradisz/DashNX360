@@ -5,6 +5,8 @@
 #include "platform.hpp"
 #include "sound.hpp"
 #include "startup.hpp"
+#include "theme_package.hpp"
+#include "stb_image.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -76,6 +78,12 @@ struct Dashboard {
     std::array<int, SectionCount> focus{};
     int metro = Home, row = 0, guidePage = 0, guideRow = 0;
     int slide = 0, guideSlide = 0, theme = 0;
+    std::vector<ThemePackage> themePackages;
+    std::string themePackage;
+    Picture importedWallpaper;
+    unsigned wallpaperIndex = 4;
+    void selectTheme(int index);
+    void refreshWallpaper();
     bool showStartupAnimation = false;
     bool guide = false, list = false, running = true;
     bool gameLibrary = false, gamesClosing = false, pinnedOnly = false;
@@ -165,6 +173,11 @@ void Dashboard::restore() {
         if (line.starts_with(OverrideKey)) {
             overrideTitleId = parseTitleId(std::string_view(line).substr(OverrideKey.size()));
         }
+        if (line.starts_with("theme_package=")) {
+            const auto filename = line.substr(sizeof("theme_package=") - 1);
+            const auto match = std::ranges::find(themePackages, filename, &ThemePackage::filename);
+            if (match != themePackages.end()) themePackage = match->filename;
+        }
         for (int i = 0; i < int(std::size(Themes)); ++i) {
             if (line == std::string("theme=") + Themes[i].name) theme = i;
         }
@@ -184,6 +197,7 @@ bool Dashboard::save(std::string* error) const {
     std::ostringstream output;
     output << "startup_animation=" << (showStartupAnimation ? "on" : "off") << '\n';
     output << "theme=" << Themes[theme].name << '\n';
+    if (!themePackage.empty()) output << "theme_package=" << themePackage << '\n';
     if (accountUidIsValid(&selectedUser)) {
         output << UserKey << titleIdText(selectedUser.uid[0]) << titleIdText(selectedUser.uid[1]) << '\n';
     }
@@ -827,10 +841,17 @@ void Dashboard::open(Action action) {
         break;
     case Action::Themes:
         title = "Themes";
+        themePackages = scanThemePackages();
         for (int i = 0; i < int(std::size(Themes)); ++i) {
-            rows.push_back({Themes[i].name, i == theme ? "Applied" : "", nullptr, Action::None, i});
+            rows.push_back({Themes[i].name, themePackage.empty() && i == theme ? "Applied" : "", nullptr, Action::None, i});
         }
         row = theme;
+        for (const auto& package : themePackages) {
+            const int index = static_cast<int>(rows.size());
+            const bool selected = package.filename == themePackage;
+            rows.push_back({package.name, selected ? "Applied" : "Xbox 360 theme", nullptr, Action::None, index});
+            if (selected) row = index;
+        }
         break;
     case Action::Settings:
         title = "Console Settings";
@@ -838,7 +859,7 @@ void Dashboard::open(Action action) {
                 {"Title Override", overrideTitleId ? overrideTitleName() + " / " + titleIdText(overrideTitleId)
                                                     : "Not set", nullptr, Action::OverrideHost},
                 {"Controllers", "Open the system controller applet", nullptr, Action::Controllers},
-                {"Themes", Themes[theme].name, nullptr, Action::Themes},
+                {"Themes", themePackage.empty() ? Themes[theme].name : "Xbox 360 theme", nullptr, Action::Themes},
                 {"System Information", {}, nullptr, Action::SystemInfo}};
         for (auto& setting : readCfwSettings()) rows.push_back({std::move(setting), {}});
         break;
@@ -929,11 +950,59 @@ void gradient(int x, int y, int width, int height, unsigned top, unsigned bottom
     }
 }
 
+void Dashboard::refreshWallpaper() {
+    if (themePackage.empty()) return;
+    const unsigned index = metro == Games ? 1 : metro == Apps ? 2 : metro == Settings ? 3 : 0;
+    if (wallpaperIndex == index) return;
+    wallpaperIndex = index;
+    importedWallpaper = {};
+    auto bytes = readThemeWallpaper(themePackage, index);
+    if (bytes.empty()) return;
+    int width = 0, height = 0, channels = 0;
+    if (!stbi_info_from_memory(bytes.data(), bytes.size(), &width, &height, &channels) ||
+        width <= 0 || height <= 0 || width > 2048 || height > 2048 ||
+        width * height > 1920 * 1080) return;
+    auto* pixels = stbi_load_from_memory(bytes.data(), bytes.size(), &width, &height, &channels, 4);
+    if (!pixels) return;
+    importedWallpaper.width = width;
+    importedWallpaper.height = height;
+    importedWallpaper.pixels.resize(size_t(width) * height);
+    std::memcpy(importedWallpaper.pixels.data(), pixels, importedWallpaper.pixels.size() * sizeof(Color));
+    stbi_image_free(pixels);
+}
+
+void Dashboard::selectTheme(int index) {
+    const int previousTheme = theme;
+    const auto previousPackage = themePackage;
+    if (index < int(std::size(Themes))) {
+        theme = index;
+        themePackage.clear();
+    } else {
+        themePackage = themePackages[index - std::size(Themes)].filename;
+    }
+    wallpaperIndex = 4;
+    importedWallpaper = {};
+    refreshWallpaper();
+    if (!themePackage.empty() && importedWallpaper.pixels.empty()) {
+        message = "Could not read the Xbox 360 theme wallpaper.";
+    } else if (save(&message)) {
+        list = false;
+        return;
+    }
+    theme = previousTheme;
+    themePackage = previousPackage;
+    wallpaperIndex = 4;
+    importedWallpaper = {};
+}
+
 void Dashboard::renderMetro() const {
     constexpr int middle = Height * 42 / 100;
     gradient(0, 0, Width, middle, 0x3c4143, 0x666b6d);
     gradient(0, middle, Width, Height - middle, 0x666b6d, 0xc7c9c8);
-    if (metro == Bing) {
+    if (!themePackage.empty() && !importedWallpaper.pixels.empty()) {
+        picture(0, 0, Width, Height, importedWallpaper);
+        shade(0, 0, Width, Height, Black, 51);
+    } else if (metro == Bing) {
         picture(0, 0, Width, Height, loadPicture("bing.jpg"));
         shade(0, 0, Width, Height, Black, 24);
     } else if (theme != 0) {
@@ -1280,6 +1349,7 @@ int main(int argc, char** argv) {
     Sound sound;
     Dashboard dashboard{};
     if (argc > 0 && argv[0]) dashboard.self = argv[0];
+    dashboard.themePackages = scanThemePackages();
     dashboard.restore();
     if (HomeMenu::enabled()) appletRequestToGetForeground();
     if (dashboard.showStartupAnimation) dashboard.running = playStartup(video, pad, sound, dashboard.home);
@@ -1406,9 +1476,7 @@ int main(int argc, char** argv) {
                     if (row.entry && dashboard.choosingOverride) dashboard.selectOverride(row.entry->titleId);
                     else if (row.entry) dashboard.launch(*row.entry);
                     else if (row.theme >= 0) {
-                        dashboard.theme = row.theme;
-                        dashboard.save();
-                        dashboard.list = false;
+                        dashboard.selectTheme(row.theme);
                     } else if (row.action == Action::ConnectWiFi || row.action == Action::ConnectAudio) {
                         dashboard.selectConnectionRow(row);
                     } else if (row.action != Action::None) dashboard.open(row.action);
@@ -1431,6 +1499,7 @@ int main(int argc, char** argv) {
         if (!dashboard.running) break;
         const bool gamesAnimating = dashboard.animateGames();
         if (redraw || pressed || direction || dashboard.slide || dashboard.guideSlide || gamesAnimating) {
+            dashboard.refreshWallpaper();
             u32 stride;
             auto* pixels = static_cast<u32*>(framebufferBegin(&video, &stride));
             if (!pixels) break;
