@@ -138,6 +138,7 @@ struct Dashboard {
     void renderMetro() const;
     void renderGuide() const;
     void renderList() const;
+    void renderPlayerPicker() const;
 
     std::vector<Row> guideActions() const {
         switch (guidePage) {
@@ -741,12 +742,12 @@ void Dashboard::open(Action action) {
         emptyRow("No NROs found under /switch");
         break;
     case Action::Profiles:
-        title = "Select User";
+        title = "Select Player";
         {
             const auto* current = selectedProfile();
             for (const auto& profile : profiles) {
                 const bool selected = &profile == current;
-                rows.push_back({profile.name, selected ? "Selected" : "", &profile});
+                rows.push_back({profile.name, selected ? "Signed In" : "", &profile});
                 if (selected) row = int(rows.size()) - 1;
             }
         }
@@ -903,6 +904,10 @@ void Dashboard::step(u64 direction) {
         if (left || right) moveGame(left ? -1 : 1);
         return;
     }
+    if (list && !guide && title == "Select Player") {
+        if (left || right) row = std::clamp(row + (left ? -1 : 1), 0, int(rows.size()) - 1);
+        return;
+    }
     if (guide || list) {
         if (!list && (left || right)) switchSection(left ? -1 : 1);
         if (!up && !down) return;
@@ -1016,7 +1021,10 @@ void Dashboard::renderMetro() const {
     for (int i = 0; i < SectionCount; ++i) {
         text(scale(positions[i]), 105, i == metro ? 25 : 22, Sections[i], i == metro ? White : rgb(0xc9d1c9));
     }
-    if (const auto* user = selectedProfile()) text(775, 47, 17, user->name, White, 130);
+    if (const auto* user = selectedProfile()) {
+        text(730, 47, 17, user->name, White, 145);
+        if (!user->icon.empty()) icon(886, 23, user->icon, 35);
+    }
     if (metro == Social) {
         picture(scale(443) + slide, scale(264), scale(300), scale(256),
                 loadPicture("social/transparent_avatars.png"), false);
@@ -1161,6 +1169,36 @@ void Dashboard::renderGames() const {
 
 const char* menuIcon(Action action);
 
+void Dashboard::renderPlayerPicker() const {
+    shade(0, 0, Width, Height, Black, 178);
+    constexpr int left = 100, top = 176, card = 176, stride = 194, visible = 4;
+    text(left, 125, 30, title, White);
+    const int first = std::clamp(row - visible + 1, 0, std::max(0, int(rows.size()) - visible));
+    const int end = std::min(first + visible, int(rows.size()));
+    for (int index = first; index < end; ++index) {
+        const auto& item = rows[index];
+        const int x = left + (index - first) * stride;
+        const bool focused = index == row;
+        rect(x, top, card, 220, focused ? Green : Gray);
+        if (focused) outline(x - 2, top - 2, card + 4, 224, White, 2);
+        if (item.entry && !item.entry->icon.empty()) {
+            icon(x + 24, top + 14, item.entry->icon, 128);
+        } else if (item.entry || item.action != Action::None) {
+            rect(x + 24, top + 14, 128, 128, rgb(0x75847e));
+            const char* artwork = item.action == Action::SignOut ? "social/sign_in_or_out.png" : "social/friends.png";
+            picture(x + 44, top + 34, 88, 88, loadPicture(artwork), false);
+            if (item.action == Action::AddUser) text(x + 123, top + 138, 28, "+", White, 28);
+        }
+        const auto color = focused ? White : Dark;
+        text(x + 12, top + 173, 20, item.label, color, card - 24);
+        text(x + 12, top + 201, 16, item.value, color, card - 24);
+    }
+    if (first > 0) text(left - 27, top + 111, 24, "<", White, 25);
+    if (end < int(rows.size())) text(left + visible * stride - 10, top + 111, 24, ">", White, 25);
+    picture(left, 438, 17, 17, loadPicture("icons/button-a.png"), false);
+    text(left + 23, 453, 17, "Select     B  Back", White);
+}
+
 void Dashboard::renderList() const {
     shade(0, 0, Width, Height, Black, 155);
     constexpr int left = 148, top = 116, column = 332, height = 304, stride = 43;
@@ -1291,7 +1329,8 @@ void Dashboard::render() const {
     if (gameLibrary) renderGames();
     else {
         renderMetro();
-        if (list) renderList();
+        if (list && title == "Select Player") renderPlayerPicker();
+        else if (list) renderList();
     }
     if (guide) renderGuide();
     if (homebrewChoice) {

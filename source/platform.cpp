@@ -41,7 +41,13 @@ void applyMetadata(Entry& entry, NacpStruct& nacp, bool installed) {
     NacpLanguageEntry* language = nullptr;
     Result result = installed ? nsGetApplicationDesiredLanguage(&nacp, &language)
                               : nacpGetLanguageEntry(&nacp, &language);
-    if (R_FAILED(result) || !language) language = &nacp.lang[0];
+    if (R_FAILED(result) || !language || !language->name[0]) {
+        const auto fallback = std::ranges::find_if(nacp.lang, [](const auto& candidate) {
+            return candidate.name[0] != '\0';
+        });
+        if (fallback == std::end(nacp.lang)) return;
+        language = fallback;
+    }
     if (language->name[0]) entry.name.assign(language->name, strnlen(language->name, sizeof(language->name)));
     entry.author.assign(language->author, strnlen(language->author, sizeof(language->author)));
 }

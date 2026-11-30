@@ -15,7 +15,7 @@ void begin(uint32_t* pixels, unsigned strideBytes);
 void rect(int x, int y, int width, int height, Color color);
 void outline(int x, int y, int width, int height, Color color, int thickness);
 void text(int x, int baseline, int size, std::string_view label, Color color, int width = Width);
-void icon(int x, int y, const std::vector<uint32_t>& image);
+void icon(int x, int y, const std::vector<uint32_t>& image, int size = 64);
 }
 
 namespace gfx {

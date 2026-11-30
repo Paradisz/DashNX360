@@ -4,7 +4,7 @@
 
 DashNX360 brings the Metro dashboard and Xbox Guide to a Switch running Atmosphère. Browse your installed games and homebrew, pin favorites, and pick up where you left off with the HOME button.
 
-[**Download v1.8.1**](https://github.com/Paradisz/DashNX360/releases/tag/v1.8.1) · [HOME setup and rollback](home/README.md) · [Code reuse](LICENSE.md)
+[**Download v1.8.2**](https://github.com/Paradisz/DashNX360/releases/tag/v1.8.2) · [HOME setup and rollback](home/README.md) · [Code reuse](LICENSE.md)
 
 ## What’s inside
 
@@ -15,7 +15,7 @@ DashNX360 brings the Metro dashboard and Xbox Guide to a Switch running Atmosph�
 | **My Apps** | Launch the selected `.nro` in Applet Mode or through the host title you select in Settings. |
 | **System settings** | Adjust brightness and volume, switch saved Wi‑Fi networks, edit IPv4 and DNS settings, and pair controllers or Bluetooth audio devices. |
 
-## Install v1.8.1
+## Install v1.8.2
 
 - **HOME replacement** — Use the HOME ZIP on an Atmosphère EmuMMC setup. Back up any existing HOME replacement, copy the contents of `sd-root/` to the SD root, and reboot into the same EmuMMC. Keep `switch/dashx360switch/state.txt` when upgrading to preserve your settings. See the [HOME guide](home/README.md) for the file layout and rollback steps.
 - **Homebrew Menu app** — Copy the NRO into `switch/` and open it from the Homebrew Menu. System-level controls and direct title override are features of the HOME build.
@@ -26,6 +26,7 @@ The v1.7.8 launch fix was confirmed on a Switch. Retail games and repeat Title O
 
 | I want to… | Where to go |
 | --- | --- |
+| Choose a player | **Social → Sign In or Out**, then use **Left / Right** and **A** |
 | Launch a game | **Games → My Games** |
 | Run homebrew | **Apps → My Apps**, then choose **Applet Mode** or **Title Override** |
 | Set the Title Override host | **Settings → Preferences → Title Override** |
