@@ -2,4 +2,6 @@
 #include <switch.h>
 
 class Sound;
-bool playStartup(Framebuffer& framebuffer, PadState& pad, Sound& sound);
+class HomeMenu;
+
+bool playStartup(Framebuffer& framebuffer, PadState& pad, Sound& sound, HomeMenu& home);

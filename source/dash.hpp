@@ -3,7 +3,7 @@
 #include <span>
 
 enum class Action {
-    None, Games, Apps, Profiles, Recent, Pins, Search, Settings, System, SystemInfo, Brightness, Volume, WiFi, ToggleWiFi, SavedWiFi, ConnectWiFi, AddWiFi, NetworkSettings, EditDns, AutoDns, EditIp, AutoIp, WirelessControllers, BluetoothAudio, ScanAudio, ConnectAudio, Controllers, Mode, Themes, OverrideHost, AddUser, SignOut, ResumeGame, CloseGame, Exit
+    None, Tray, Games, Apps, Profiles, Recent, Pins, Search, Settings, System, SystemInfo, Brightness, Volume, WiFi, ToggleWiFi, SavedWiFi, ConnectWiFi, AddWiFi, NetworkSettings, EditDns, AutoDns, EditIp, AutoIp, WirelessControllers, BluetoothAudio, ScanAudio, ConnectAudio, Controllers, StartupAnimation, Themes, OverrideHost, AddUser, SignOut, ResumeGame, CloseGame, Exit
 };
 enum Section { Bing, Home, Social, Video, Games, Music, Apps, Settings, SectionCount };
 
@@ -22,7 +22,7 @@ struct Panel {
 
 inline constexpr const char* Sections[] = {"bing", "home", "social", "video", "games", "music", "apps", "settings"};
 inline constexpr Panel HomePanels[] = {
-    {224, 177, 185, 131, "Open Tray", Action::Games, "disc-tray.png", true, 18, 74},
+    {224, 177, 185, 131, "Open Tray", Action::Tray, "disc-tray.png", true, 18, 74},
     {224, 310, 185, 131, "My Pins", Action::Pins, "pin.png", true, 17, 38},
     {224, 443, 185, 131, "Recent", Action::Recent, "icons/recent.png", true, 17, 36},
     {411, 177, 466, 263, "Halo 4", Action::None, "halo4home.jpg"},
@@ -97,20 +97,4 @@ inline constexpr Theme Themes[] = {
 };
 inline constexpr std::array<std::span<const Panel>, SectionCount> MetroPages{
     BingPanels, HomePanels, SocialPanels, VideoPanels, GamesPanels, MusicPanels, AppsPanels, SettingsPanels
-};
-
-struct Blade {
-    const char* label;
-    const char* artwork;
-    unsigned color;
-    std::array<const char*, 3> rows;
-    std::array<Action, 3> actions;
-    std::array<const char*, 3> icons;
-};
-inline constexpr Blade Blades[] = {
-    {"Marketplace", "marketplace-blades.png", 0xb99d24, {"Games Marketplace", "Search Library", "My Pins"}, {Action::None, Action::Search, Action::Pins}, {"icons/blade-store.png", "icons/search.png", "pin.png"}},
-    {"Xbox Live", "xbox-live-blades.png", 0xdd9b15, {"Local Profiles", "Recent", "My Pins"}, {Action::Profiles, Action::Recent, Action::Pins}, {"icons/blade-friends.png", "icons/recent.png", "pin.png"}},
-    {"Games", "games-blades.png", 0x4cba1d, {"Games Library", "Played Games", "My Pins"}, {Action::Games, Action::Recent, Action::Pins}, {"icons/blade-library.png", "icons/blade-played.png", "pin.png"}},
-    {"Media", "media-blades.png", 0x5276b8, {"Homebrew Library", "Search Library", "Recent"}, {Action::Apps, Action::Search, Action::Recent}, {"icons/blade-media.png", "icons/search.png", "icons/recent.png"}},
-    {"System", "system-blades.png", 0xa34f99, {"System", "Console Settings", "Dashboard Style"}, {Action::System, Action::Settings, Action::Mode}, {"icons/blade-memory.png", "icons/blade-settings.png", "settings/preferences.png"}}
 };

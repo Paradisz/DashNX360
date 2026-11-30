@@ -4,8 +4,8 @@
 #include <sys/stat.h>
 
 namespace {
-constexpr const char* Names[] = {"move", "left", "right", "guide", "back", "select", "blade",
-                                 "blade-guide", "startup", "games-open", "games-close"};
+constexpr const char* Names[] = {"move", "left", "right", "guide", "back", "select",
+                                 "startup", "games-open", "games-close"};
 static_assert(std::size(Names) == static_cast<size_t>(Cue::Count));
 }
 

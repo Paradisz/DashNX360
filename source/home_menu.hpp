@@ -12,6 +12,7 @@ public:
     [[nodiscard]] static bool enabled();
     [[nodiscard]] bool active();
     [[nodiscard]] bool gameInForeground() const { return foreground || childOpen; }
+    [[nodiscard]] bool hasRunningTitle() const { return titleId != 0 || childOpen; }
     bool update(bool& redraw);
     Result start(u64 title, const AccountUid& user, const HomebrewTarget* target = nullptr);
     Result startAppletHomebrew(const HomebrewTarget& target);

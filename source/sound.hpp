@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <vector>
 
-enum class Cue { Move, Left, Right, Guide, Back, Select, Blade, BladeGuide, Startup, GamesOpen, GamesClose, Count };
+enum class Cue { Move, Left, Right, Guide, Back, Select, Startup, GamesOpen, GamesClose, Count };
 
 class Sound {
 public:

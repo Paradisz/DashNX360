@@ -43,6 +43,10 @@ between automatic and manual IPv4 or DNS settings.
 and connects or disconnects them. Bluetooth audio requires firmware 13.0.0
 or later.
 
+Enable **Startup Animation** under **Settings → Preferences** to play the intro
+at dashboard startup. Returning HOME or resuming a game skips the intro.
+**Open Tray** shows the running title and resumes it when available.
+
 The **Select User** menu also offers **Add User**, which opens the Switch's
 system user creator and refreshes the profile list when it closes. Use
 **Sign Out** to clear the saved selection. Close a running game from the

@@ -1,12 +1,13 @@
 #include "startup.hpp"
 #include "graphics.hpp"
+#include "home_menu.hpp"
 #include "sound.hpp"
 #include "stb_image.h"
 #include <cstdio>
 #include <cstring>
 #include <memory>
 
-bool playStartup(Framebuffer& framebuffer, PadState& pad, Sound& sound) {
+bool playStartup(Framebuffer& framebuffer, PadState& pad, Sound& sound, HomeMenu& home) {
     std::unique_ptr<FILE, decltype(&fclose)> file(fopen("romfs:/startup.mjpg", "rb"), fclose);
     u32 count = 0;
     if (!file || fread(&count, sizeof(count), 1, file.get()) != 1 || count == 0 || count > 600) return true;
@@ -19,8 +20,9 @@ bool playStartup(Framebuffer& framebuffer, PadState& pad, Sound& sound) {
     bool running = true;
     bool finished = false;
     for (u32 index = 0; index < count;) {
-        running = appletMainLoop();
-        if (!running) break;
+        bool redraw = false;
+        running = home.update(redraw);
+        if (!running || home.gameInForeground()) break;
         padUpdate(&pad);
         if (padGetButtonsDown(&pad) & (HidNpadButton_A | HidNpadButton_B | HidNpadButton_Plus)) break;
 

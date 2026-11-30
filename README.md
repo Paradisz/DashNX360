@@ -2,20 +2,20 @@
 
 **The Xbox 360 dashboard experience, rebuilt as a Nintendo Switch HOME menu.**
 
-DashNX360 brings the Metro dashboard, Blades, and Xbox Guide to a Switch running Atmosphère. Browse your installed games and homebrew, pin favorites, and pick up where you left off with the HOME button.
+DashNX360 brings the Metro dashboard and Xbox Guide to a Switch running Atmosphère. Browse your installed games and homebrew, pin favorites, and pick up where you left off with the HOME button.
 
-[**Download v1.7.8**](https://github.com/Paradisz/DashNX360/releases/tag/v1.7.8) · [HOME setup and rollback](home/README.md) · [Code reuse](LICENSE.md)
+[**Download v1.8.0**](https://github.com/Paradisz/DashNX360/releases/tag/v1.8.0) · [HOME setup and rollback](home/README.md) · [Code reuse](LICENSE.md)
 
 ## What’s inside
 
 | Feature | What you can do |
 | --- | --- |
-| **Metro & Blades** | Switch dashboard styles, browse My Games, and open the Guide. |
+| **Metro** | Browse the 2015-style dashboard, My Games, and the Guide. |
 | **Games & profiles** | Select a local user, launch installed games, and resume or close a running game. |
 | **My Apps** | Launch the selected `.nro` in Applet Mode or through the host title you select in Settings. |
 | **System settings** | Adjust brightness and volume, switch saved Wi‑Fi networks, edit IPv4 and DNS settings, and pair controllers or Bluetooth audio devices. |
 
-## Install v1.7.8
+## Install v1.8.0
 
 - **HOME replacement** — Use the HOME ZIP on an Atmosphère EmuMMC setup. Back up any existing HOME replacement, copy the contents of `sd-root/` to the SD root, and reboot into the same EmuMMC. Keep `switch/dashx360switch/state.txt` when upgrading to preserve your settings. See the [HOME guide](home/README.md) for the file layout and rollback steps.
 - **Homebrew Menu app** — Copy the NRO into `switch/` and open it from the Homebrew Menu. System-level controls and direct title override are features of the HOME build.
@@ -32,6 +32,10 @@ The v1.7.8 launch fix was confirmed on a Switch. Retail games and repeat Title O
 | Adjust brightness, volume, or wireless settings | **Settings → System** |
 
 Found a bug? Include your Switch firmware, Atmosphère version, DashNX360 version, and the steps to reproduce it. [Open an issue](https://github.com/Paradisz/DashNX360/issues/new)
+
+Enable **Startup Animation** under **Settings → Preferences** to play the intro
+at dashboard startup. Returning HOME or resuming a game skips the intro.
+**Open Tray** shows the running title and resumes it when available.
 
 ## Build from source
 
