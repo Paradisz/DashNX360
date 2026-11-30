@@ -5,6 +5,7 @@
 #include "platform.hpp"
 #include "sound.hpp"
 #include "startup.hpp"
+#include "touch_input.hpp"
 #include "theme_package.hpp"
 #include "stb_image.h"
 #include <algorithm>
@@ -36,6 +37,11 @@ constexpr std::string_view UserKey = "selected_user=";
 constexpr int visibleRows = 7;
 constexpr int gameStride = 147;
 constexpr int gamesPerPage = 6;
+constexpr int gameLeft = 56, gameTop = 116, gameWidth = 141, gameHeight = 245;
+constexpr int playerLeft = 108, playerStride = 252;
+constexpr int listLeft = 148, listTop = 116, listColumn = 332, listStride = 43;
+constexpr int metroTabs[] = {180, 274, 388, 512, 634, 776, 896, 994};
+constexpr int guideEdges[] = {0, 48, 106, 596, 649, 694};
 
 constexpr int scale(int units) { return units * 3 / 4; }
 
@@ -138,6 +144,8 @@ struct Dashboard {
     void render() const;
     void renderMetro() const;
     void renderGuide() const;
+    u64 tap(int x, int y);
+    u64 swipe(int dx, int dy);
     void renderList() const;
     void renderPlayerPicker() const;
 
@@ -775,7 +783,7 @@ void Dashboard::open(Action action) {
             if (selectedProfile()) rows.push_back({"Sign Out", {}, nullptr, Action::SignOut});
             else rows.push_back({"Skip Sign-In", {}, nullptr, Action::SkipSignIn});
         }
-        playerScroll = row * 252;
+        playerScroll = row * playerStride;
         break;
     case Action::Recent:
     case Action::Pins:
@@ -1039,9 +1047,8 @@ void Dashboard::renderMetro() const {
         picture(0, 0, Width, Height, loadPicture(file.c_str()));
         shade(0, 0, Width, Height, Black, 51);
     }
-    constexpr int positions[] = {180, 274, 388, 512, 634, 776, 896, 994};
     for (int i = 0; i < SectionCount; ++i) {
-        text(scale(positions[i]), 105, i == metro ? 25 : 22, Sections[i], i == metro ? White : rgb(0xc9d1c9));
+        text(scale(metroTabs[i]), 105, i == metro ? 25 : 22, Sections[i], i == metro ? White : rgb(0xc9d1c9));
     }
     if (const auto* user = selectedProfile()) {
         text(730, 47, 17, user->name, White, 145);
@@ -1166,10 +1173,10 @@ void Dashboard::renderGames() const {
     }
     for (int index = std::max(0, (gameScroll - shift) / gameStride - 1);
          index < int(rows.size()); ++index) {
-        const int x = 56 + index * gameStride - gameScroll + shift;
+        const int x = gameLeft + index * gameStride - gameScroll + shift;
         if (x >= Width) break;
-        if (x + 141 <= 0) continue;
-        constexpr int y = 116, width = 141, height = 245;
+        if (x + gameWidth <= 0) continue;
+        constexpr int y = gameTop, width = gameWidth, height = gameHeight;
         const auto& item = rows[index];
         rect(x, y, width, height, rgb(0xf4f4f4));
         gradient(x + 4, y + 4, 132, 179, 0x354441, 0x53695a);
@@ -1184,9 +1191,10 @@ void Dashboard::renderGames() const {
         if (index == row) outline(x - 2, y - 2, width + 4, height + 4, White, 3);
     }
     picture(56 - shift / 2, 495, 17, 17, loadPicture("icons/button-a.png"), false);
-    text(78 - shift / 2, 509, 16, choosingOverride ?
-         "Use game     B  Back     X  Clear     Y  Enter Title ID" :
-         "Select     B  Back     X  Pin / Unpin     Y  Filter", White);
+    text(78 - shift / 2, 509, 16, choosingOverride ? "Use game" : "Select", White);
+    text(158 - shift / 2, 509, 16, choosingOverride ?
+         "B  Back     X  Clear     Y  Enter Title ID" :
+         "B  Back     X  Pin / Unpin     Y  Filter", White);
 }
 
 const char* menuIcon(Action action);
@@ -1198,7 +1206,7 @@ void Dashboard::renderPlayerPicker() const {
     text(702, 105, 32, "sign in or out", White, 225);
     text(744, 130, 17, "Choose your profile", White, 183);
 
-    constexpr int anchor = 108, stride = 252;
+    constexpr int anchor = playerLeft, stride = playerStride;
     for (int index = 0; index < int(rows.size()); ++index) {
         const int x = anchor + index * stride - playerScroll;
         if (x + stride <= 0 || x >= Width) continue;
@@ -1231,7 +1239,7 @@ void Dashboard::renderPlayerPicker() const {
 
 void Dashboard::renderList() const {
     shade(0, 0, Width, Height, Black, 155);
-    constexpr int left = 148, top = 116, column = 332, height = 304, stride = 43;
+    constexpr int left = listLeft, top = listTop, column = listColumn, height = 304, stride = listStride;
     constexpr auto rowBackground = rgb(0xf3f5f5);
     text(left, 93, 28, title, White, column * 2);
     rect(left, top, column, height, rowBackground);
@@ -1276,13 +1284,17 @@ void Dashboard::renderList() const {
     const bool adjustsLevel = selected.action == Action::Brightness || selected.action == Action::Volume;
     const bool canPin = selected.entry && !accountUidIsValid(&selected.entry->user);
     if (adjustsLevel) {
-        text(left, 476, 17, "Left / Right  Adjust     B  Back", White);
+        text(left, 476, 17, "Left / Right  Adjust", White);
+        rect(listLeft + listColumn + 20, listTop + 255, 130, 36, Green);
+        rect(listLeft + listColumn + 170, listTop + 255, 130, 36, Green);
+        text(listLeft + listColumn + 35, listTop + 279, 16, "−  Lower", White);
+        text(listLeft + listColumn + 185, listTop + 279, 16, "+  Raise", White);
     } else if (selected.entry || selected.action != Action::None || selected.theme >= 0) {
         picture(left, 461, 17, 17, loadPicture("icons/button-a.png"), false);
-        text(left + 22, 476, 17, canPin ? "Select     B  Back     X  Pin / Unpin" : "Select     B  Back", White);
-    } else {
-        text(left, 476, 17, "B  Back", White);
+        text(left + 22, 476, 17, "Select", White);
+        if (canPin) text(left + 263, 476, 17, "X  Pin / Unpin", White);
     }
+    text(left + 185, 476, 17, "B  Back", White);
 }
 
 const char* menuIcon(Action action) {
@@ -1323,7 +1335,6 @@ const char* menuIcon(Action action) {
 void Dashboard::renderGuide() const {
     shade(0, 0, Width, Height, Black, 230);
     constexpr auto chrome = rgb(0xe8eaeb);
-    constexpr int edges[] = {0, 48, 106, 596, 649, 694};
     constexpr const char* tabs[] = {"Games & Apps", "Profile", "Xbox Home", "Media", "Settings"};
     constexpr unsigned backgrounds[] = {0xbbc6cc, 0xe8eeee, 0xe5eaeb, 0x47545d, 0xbbc6cc};
     const int x = scale(314) + guideSlide;
@@ -1347,8 +1358,8 @@ void Dashboard::renderGuide() const {
     text(scale(798), scale(200), scale(21), clock[0] == '0' ? clock + 1 : clock, chrome);
 
     for (int i = 0; i < 5; ++i) {
-        const int left = x + scale(edges[i]);
-        const int width = scale(edges[i + 1]) - scale(edges[i]);
+        const int left = x + scale(guideEdges[i]);
+        const int width = scale(guideEdges[i + 1]) - scale(guideEdges[i]);
         rect(left, y, width, height, rgb(backgrounds[i]));
         if (i == 2) continue;
         rect(i < 2 ? left + width - 1 : left, y, 1, height, rgb(i == 3 ? 0x3e4a52 : 0x9ba5aa));
@@ -1382,6 +1393,120 @@ void Dashboard::renderGuide() const {
     rect(hint + 72, footer, 15, 15, rgb(0xd63d3d));
     text(hint + 76, footer + 12, 11, "B", White);
     text(hint + 93, footer + 12, scale(18), "Back", chrome);
+}
+
+u64 Dashboard::tap(int x, int y) {
+    const auto hit = [&](int left, int top, int width, int height) {
+        return x >= left && x < left + width && y >= top && y < top + height;
+    };
+    if (!message.empty()) {
+        if (!hit(195, 202, 570, 136)) return 0;
+        if (!confirmCloseGame) return HidNpadButton_B;
+        if (hit(215, 284, 122, 42)) return HidNpadButton_A;
+        if (hit(337, 284, 104, 42)) return HidNpadButton_B;
+        return 0;
+    }
+    if (homebrewChoice) {
+        for (int i = 0; i < 3; ++i) {
+            if (!hit(239, 216 + i * 36, 482, 34)) continue;
+            homebrewMode = i;
+            return HidNpadButton_A;
+        }
+        return hit(241, 365, 200, 37) ? HidNpadButton_B : 0;
+    }
+    if (guide) {
+        const int left = scale(314) + guideSlide, top = scale(204);
+        for (int i : {0, 1, 3, 4}) {
+            const int page = guidePage + i - 2;
+            if (page < 0 || page > 4) continue;
+            if (hit(left + scale(guideEdges[i]), top,
+                    scale(guideEdges[i + 1]) - scale(guideEdges[i]), scale(315))) {
+                switchSection(page - guidePage);
+                return 0;
+            }
+        }
+        const int count = int(guideActions().size());
+        for (int i = 0; i < count; ++i) {
+            if (hit(left + scale(106), top + scale(i * 42), scale(596) - scale(106),
+                    scale((i + 1) * 42) - scale(i * 42))) {
+                guideRow = i;
+                return HidNpadButton_A;
+            }
+        }
+        return hit(left + scale(22) + 68, top + scale(315) + 6, 80, 32) ? HidNpadButton_B : 0;
+    }
+    if (gameLibrary) {
+        if (gamesClosing) return 0;
+        const int offset = x - gameLeft + gameScroll - gameTransition;
+        if (offset >= 0 && y >= gameTop && y < gameTop + gameHeight &&
+            offset % gameStride < gameWidth && offset / gameStride < int(rows.size())) {
+            row = offset / gameStride;
+            return HidNpadButton_A;
+        }
+        if (hit(148 - gameTransition / 2, 486, 64, 39)) return HidNpadButton_B;
+        return 0;
+    }
+    if (list) {
+        if (title == "sign in or out") {
+            const int offset = x - playerLeft + playerScroll;
+            if (offset >= 0 && y >= 186 && y < 397 && offset / playerStride < int(rows.size())) {
+                row = offset / playerStride;
+                return HidNpadButton_A;
+            }
+            return hit(175, 467, 94, 36) ? HidNpadButton_B : 0;
+        }
+        const int first = row / visibleRows * visibleRows;
+        for (int index = first; index < std::min(first + visibleRows, int(rows.size())); ++index) {
+            if (hit(listLeft, listTop + (index - first) * listStride, listColumn, listStride)) {
+                row = index;
+                return HidNpadButton_A;
+            }
+        }
+        if (!rows.empty() && (rows[row].action == Action::Brightness || rows[row].action == Action::Volume)) {
+            if (hit(listLeft + listColumn + 20, listTop + 255, 130, 36)) adjustSystemControl(HidNpadButton_AnyLeft);
+            if (hit(listLeft + listColumn + 170, listTop + 255, 130, 36)) adjustSystemControl(HidNpadButton_AnyRight);
+        }
+        if (hit(listLeft + 175, 448, 75, 46)) return HidNpadButton_B;
+        if (!rows.empty() && rows[row].entry && !accountUidIsValid(&rows[row].entry->user) &&
+            hit(listLeft + 253, 448, 116, 46)) return HidNpadButton_X;
+        return 0;
+    }
+    if (hit(156, 493, 88, 37)) return HidNpadButton_Minus;
+    for (int tab = 0; tab < SectionCount; ++tab) {
+        const int left = scale(metroTabs[tab]) - 5;
+        const int right = tab + 1 < SectionCount ? scale(metroTabs[tab + 1]) - 5 : scale(1100);
+        if (hit(left, 78, right - left, 35)) {
+            if (tab != metro) {
+                slide = tab > metro ? 76 : -76;
+                metro = tab;
+            }
+            return 0;
+        }
+    }
+    const auto panels = MetroPages[metro];
+    for (int index = 0; index < int(panels.size()); ++index) {
+        const auto& panel = panels[index];
+        if (hit(scale(panel.x) + slide, scale(panel.y), scale(panel.width), scale(panel.height))) {
+            focus[metro] = index;
+            return HidNpadButton_A;
+        }
+    }
+    return 0;
+}
+
+u64 Dashboard::swipe(int dx, int dy) {
+    if (!message.empty() || homebrewChoice || gamesClosing) return 0;
+    const bool horizontal = std::abs(dx) >= std::abs(dy);
+    if (horizontal && (guide || !list)) return dx < 0 ? HidNpadButton_R : HidNpadButton_L;
+    if (horizontal && gameLibrary) {
+        moveGame((dx < 0 ? 1 : -1) * std::max(1, std::abs(dx) / gameStride));
+    } else if (horizontal && title == "sign in or out") {
+        step(dx < 0 ? HidNpadButton_AnyRight : HidNpadButton_AnyLeft);
+    } else if (!horizontal && list && !guide && !gameLibrary && title != "sign in or out" && !rows.empty()) {
+        const int distance = std::max(1, std::abs(dy) / listStride);
+        row = std::clamp(row + (dy < 0 ? distance : -distance), 0, int(rows.size()) - 1);
+    }
+    return 0;
 }
 
 void Dashboard::render() const {
@@ -1444,6 +1569,8 @@ int main(int argc, char** argv) {
     PadRepeater repeater{};
     padRepeaterInitialize(&repeater, 17, 5);
 
+    hidInitializeTouchScreen();
+    TouchInput touch;
     Sound sound;
     Dashboard dashboard{};
     if (argc > 0 && argv[0]) dashboard.self = argv[0];
@@ -1470,11 +1597,12 @@ int main(int argc, char** argv) {
             redraw = true;
         }
         if (dashboard.home.gameInForeground()) {
+            touch.cancel();
             svcSleepThread(16000000);
             continue;
         }
         padUpdate(&pad);
-        const u64 pressed = padGetButtonsDown(&pad);
+        u64 pressed = padGetButtonsDown(&pad);
         padRepeaterUpdate(&repeater, padGetButtons(&pad) & directionMask);
         const u64 direction = (pressed & directionMask) | padRepeaterGetButtons(&repeater);
         const u64 now = armGetSystemTick();
@@ -1496,6 +1624,15 @@ int main(int argc, char** argv) {
         if (now - updated >= 30ULL * armGetSystemTickFreq()) {
             dashboard.info.battery = readBattery();
             updated = now;
+            redraw = true;
+        }
+
+        if (pressed || direction || appletGetFocusState() == AppletFocusState_OutOfFocus) touch.cancel();
+        const auto gesture = touch.poll();
+        if (gesture) {
+            pressed |= gesture->swipe
+                ? dashboard.swipe(gesture->x - gesture->startX, gesture->y - gesture->startY)
+                : dashboard.tap(gesture->x, gesture->y);
             redraw = true;
         }
 
@@ -1605,7 +1742,7 @@ int main(int argc, char** argv) {
         if (!dashboard.running) break;
         const bool gamesAnimating = dashboard.animateGames();
         if (dashboard.list && dashboard.title == "sign in or out") {
-            const int distance = dashboard.row * 252 - dashboard.playerScroll;
+            const int distance = dashboard.row * playerStride - dashboard.playerScroll;
             if (distance) {
                 dashboard.playerScroll += std::abs(distance) < 4 ? distance : distance / 4;
                 redraw = true;

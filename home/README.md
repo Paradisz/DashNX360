@@ -1,7 +1,8 @@
-# HOME hardware-test package
+# Install DashNX360 as HOME
 
-This is a hardware-test preview for Atmosphère EmuMMC. The regular
-DashX360Switch NRO remains the build for normal Homebrew Menu use.
+Use the stable HOME package with Atmosphère on EmuMMC. Copy the contents
+of `sd-root/` to the SD card root and boot the same EmuMMC. The standalone
+DashX360Switch NRO is the build for Homebrew Menu use.
 
 The archive contains these paths under `sd-root/`:
 
@@ -20,8 +21,6 @@ If the console fails to boot or the menu stops responding, power it off and
 remove the added `exefs.nsp` using a computer. Restore the original folder
 from backup if one existed, then boot the same EmuMMC again.
 
-Test cold boot, user selection and persistence, starting an installed title,
-returning via HOME, resuming, and gracefully closing a game.
 My Apps passes the selected NRO directly to the bundled HomemadeNX uLoader.
 Applet Mode uses the Album applet as its host. Title Override uses the installed
 game selected under **Settings → Preferences → Title Override** and the selected
@@ -29,7 +28,6 @@ user. Press **Y** in the picker to enter a 16-digit title ID. Launch it from
 **My Apps → Title Override**. DashX360 uses one unused per-title slot in
 `atmosphere/config/override_config.ini` and clears its title ID when
 Atmosphère finishes loading. The slot is reserved for DashX360 across boots.
-This build needs on-device testing.
 
 Open **Settings → System** and press **Left / Right** on Brightness or Volume
 to adjust the built-in screen or active audio output. **Wi-Fi Settings** lets
