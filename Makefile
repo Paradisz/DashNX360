@@ -44,7 +44,7 @@ DATA		:=	data
 INCLUDES	:=	third_party
 APP_TITLE := DashX360 Switch
 APP_AUTHOR := DashX360 Switch
-APP_VERSION := 1.8.2
+APP_VERSION := 1.8.3
 ROMFS	:=	romfs
 
 ifeq ($(HOME_MENU),1)

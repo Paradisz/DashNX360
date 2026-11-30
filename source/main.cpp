@@ -77,6 +77,7 @@ struct Dashboard {
     ConsoleInfo info;
     std::array<int, SectionCount> focus{};
     int metro = Home, row = 0, guidePage = 0, guideRow = 0;
+    int playerScroll = 0;
     int slide = 0, guideSlide = 0, theme = 0;
     std::vector<ThemePackage> themePackages;
     std::string themePackage;
@@ -244,14 +245,14 @@ void Dashboard::selectProfile(const Entry& profile) {
         return;
     }
     list = false;
-    setUser(profile.user, "Selected user: " + profile.name);
+    setUser(profile.user, {});
 }
 
 void Dashboard::setUser(AccountUid user, const std::string& notice) {
     selectedUser = user;
     std::string error;
     if (!save(&error)) {
-        message = notice + " (this session only).\n" + error;
+        message = (notice.empty() ? "Player selected for this session." : notice + " (this session only).") + "\n" + error;
         return;
     }
     message = notice;
@@ -614,6 +615,10 @@ void Dashboard::open(Action action) {
         }
         return;
     }
+    if (action == Action::SkipSignIn) {
+        list = guide = false;
+        return;
+    }
     if (action == Action::SignOut) {
         if (HomeMenu::enabled() && home.active()) {
             message = "Close the running game before signing out.";
@@ -742,7 +747,7 @@ void Dashboard::open(Action action) {
         emptyRow("No NROs found under /switch");
         break;
     case Action::Profiles:
-        title = "Select Player";
+        title = "sign in or out";
         {
             const auto* current = selectedProfile();
             for (const auto& profile : profiles) {
@@ -753,9 +758,11 @@ void Dashboard::open(Action action) {
         }
         emptyRow(profileStatus.empty() ? "No local profiles available" : profileStatus);
         if (HomeMenu::enabled()) {
-            rows.push_back({"Add User", {}, nullptr, Action::AddUser});
+            rows.push_back({"Create Profile", "Create a Switch user", nullptr, Action::AddUser});
             if (selectedProfile()) rows.push_back({"Sign Out", {}, nullptr, Action::SignOut});
+            else rows.push_back({"Skip Sign-In", {}, nullptr, Action::SkipSignIn});
         }
+        playerScroll = row * 252;
         break;
     case Action::Recent:
     case Action::Pins:
@@ -904,7 +911,7 @@ void Dashboard::step(u64 direction) {
         if (left || right) moveGame(left ? -1 : 1);
         return;
     }
-    if (list && !guide && title == "Select Player") {
+    if (list && !guide && title == "sign in or out") {
         if (left || right) row = std::clamp(row + (left ? -1 : 1), 0, int(rows.size()) - 1);
         return;
     }
@@ -1067,7 +1074,7 @@ void Dashboard::renderMetro() const {
         }
         if (metro == Bing) {
             text(x + 15, y - 14, 16, "Search Xbox for games, movies, music and apps", White, width);
-            text(x + 19, y + height / 2 + 7, labelSize, label, White, width - 90);
+            text(x + 19, y + height / 2 + 7, labelSize, label, White, width - scale(panel.iconSize) - 54);
         } else {
             text(x + 8, firstBaseline, labelSize, label.substr(0, lineBreak),
                  rgb(panel.labelColor), width - 16);
@@ -1170,33 +1177,41 @@ void Dashboard::renderGames() const {
 const char* menuIcon(Action action);
 
 void Dashboard::renderPlayerPicker() const {
-    shade(0, 0, Width, Height, Black, 178);
-    constexpr int left = 100, top = 176, card = 176, stride = 194, visible = 4;
-    text(left, 125, 30, title, White);
-    const int first = std::clamp(row - visible + 1, 0, std::max(0, int(rows.size()) - visible));
-    const int end = std::min(first + visible, int(rows.size()));
-    for (int index = first; index < end; ++index) {
+    gradient(0, 0, Width, 282, 0x0d0e0f, 0x414447);
+    gradient(0, 282, Width, 110, 0x414447, 0x89898b);
+    gradient(0, 392, Width, Height - 392, 0x89898b, 0x202124);
+    text(702, 105, 32, "sign in or out", White, 225);
+    text(744, 130, 17, "Choose your profile", White, 183);
+
+    constexpr int anchor = 108, stride = 252;
+    for (int index = 0; index < int(rows.size()); ++index) {
+        const int x = anchor + index * stride - playerScroll;
+        if (x + stride <= 0 || x >= Width) continue;
         const auto& item = rows[index];
-        const int x = left + (index - first) * stride;
         const bool focused = index == row;
-        rect(x, top, card, 220, focused ? Green : Gray);
-        if (focused) outline(x - 2, top - 2, card + 4, 224, White, 2);
-        if (item.entry && !item.entry->icon.empty()) {
-            icon(x + 24, top + 14, item.entry->icon, 128);
-        } else if (item.entry || item.action != Action::None) {
-            rect(x + 24, top + 14, 128, 128, rgb(0x75847e));
-            const char* artwork = item.action == Action::SignOut ? "social/sign_in_or_out.png" : "social/friends.png";
-            picture(x + 44, top + 34, 88, 88, loadPicture(artwork), false);
-            if (item.action == Action::AddUser) text(x + 123, top + 138, 28, "+", White, 28);
+        if (item.action == Action::SkipSignIn || item.action == Action::SignOut) {
+            const int tile = x + 50;
+            rect(tile, 234, 116, 116, focused ? rgb(0x609e17) : Green);
+            if (focused) outline(tile, 234, 116, 116, White, 2);
+            picture(tile + 32, 254, 52, 52, loadPicture("social/sign_in_or_out.png"), false);
+            text(tile + 8, 340, 17, item.label, White, 103);
+            continue;
         }
-        const auto color = focused ? White : Dark;
-        text(x + 12, top + 173, 20, item.label, color, card - 24);
-        text(x + 12, top + 201, 16, item.value, color, card - 24);
+        const int height = focused ? 189 : 170;
+        if (item.entry || item.action == Action::AddUser) {
+            picture(x, 389 - height, 73, height, loadPicture("social/signin-avatar.png"), false);
+        }
+        if (item.entry && !item.entry->icon.empty()) icon(x + 80, 235, item.entry->icon, 24);
+        if (item.action == Action::AddUser)
+            picture(x + 80, 232, 26, 26, loadPicture("social/friends.png"), false);
+        text(x + 80, 283, item.entry ? 19 : 23, item.label, focused ? White : Gray, 164);
+        text(x + 80, 332, 15, item.value, White, 164);
     }
-    if (first > 0) text(left - 27, top + 111, 24, "<", White, 25);
-    if (end < int(rows.size())) text(left + visible * stride - 10, top + 111, 24, ">", White, 25);
-    picture(left, 438, 17, 17, loadPicture("icons/button-a.png"), false);
-    text(left + 23, 453, 17, "Select     B  Back", White);
+    picture(106, 477, 18, 18, loadPicture("icons/button-a.png"), false);
+    text(130, 492, 17, "Select", White);
+    rect(182, 478, 17, 17, rgb(0xa63535));
+    text(186, 491, 13, "B", White);
+    text(205, 492, 17, "Back", White);
 }
 
 void Dashboard::renderList() const {
@@ -1329,7 +1344,7 @@ void Dashboard::render() const {
     if (gameLibrary) renderGames();
     else {
         renderMetro();
-        if (list && title == "Select Player") renderPlayerPicker();
+        if (list && title == "sign in or out") renderPlayerPicker();
         else if (list) renderList();
     }
     if (guide) renderGuide();
@@ -1537,6 +1552,13 @@ int main(int argc, char** argv) {
 
         if (!dashboard.running) break;
         const bool gamesAnimating = dashboard.animateGames();
+        if (dashboard.list && dashboard.title == "sign in or out") {
+            const int distance = dashboard.row * 252 - dashboard.playerScroll;
+            if (distance) {
+                dashboard.playerScroll += std::abs(distance) < 4 ? distance : distance / 4;
+                redraw = true;
+            }
+        }
         if (redraw || pressed || direction || dashboard.slide || dashboard.guideSlide || gamesAnimating) {
             dashboard.refreshWallpaper();
             u32 stride;

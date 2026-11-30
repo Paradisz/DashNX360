@@ -3,7 +3,7 @@
 #include <span>
 
 enum class Action {
-    None, Tray, Games, Apps, Profiles, Recent, Pins, Search, Settings, System, SystemInfo, Brightness, Volume, WiFi, ToggleWiFi, SavedWiFi, ConnectWiFi, AddWiFi, NetworkSettings, EditDns, AutoDns, EditIp, AutoIp, WirelessControllers, BluetoothAudio, ScanAudio, ConnectAudio, Controllers, StartupAnimation, Themes, OverrideHost, AddUser, SignOut, ResumeGame, CloseGame, Exit
+    None, Tray, Games, Apps, Profiles, Recent, Pins, Search, Settings, System, SystemInfo, Brightness, Volume, WiFi, ToggleWiFi, SavedWiFi, ConnectWiFi, AddWiFi, NetworkSettings, EditDns, AutoDns, EditIp, AutoIp, WirelessControllers, BluetoothAudio, ScanAudio, ConnectAudio, Controllers, StartupAnimation, Themes, OverrideHost, AddUser, SignOut, SkipSignIn, ResumeGame, CloseGame, Exit
 };
 enum Section { Bing, Home, Social, Video, Games, Music, Apps, Settings, SectionCount };
 
@@ -34,7 +34,7 @@ inline constexpr Panel HomePanels[] = {
 };
 inline constexpr Panel GamesPanels[] = {
     {258, 220, 155, 153, "My Games", Action::Games, "icons/my-games.png", true, 22, 72},
-    {258, 375, 155, 149, "Game\nMarketplace", Action::None, "icons/game-marketplace.png", true, 22},
+    {258, 375, 155, 149, "Game\nMarketplace", Action::None, "icons/game-marketplace.png", true, 18},
     {415, 220, 400, 303, "Forza Horizon", Action::None, "forzahorizongames.jpg", false, 24, 58, 0x028d02, 0xffffff, "December IGN Pack"},
     {817, 220, 200, 151, "Minecraft", Action::None, "minecraftgames.jpg"},
     {817, 373, 200, 150, "Black Ops II", Action::None, "blackops2games.jpg"}
@@ -49,7 +49,7 @@ inline constexpr Panel AppsPanels[] = {
     {854, 372, 188, 148, "ESPN", Action::None, "espn.jpg"}
 };
 inline constexpr Panel BingPanels[] = {
-    {377, 280, 585, 92, "Search games and apps", Action::Search, "icons/search.png", true, 22, 50, 0x181818}
+    {377, 280, 585, 92, "Search", Action::Search, "icons/search.png", true, 22, 50, 0x181818}
 };
 inline constexpr Panel SocialPanels[] = {
     {224, 177, 177, 122, "Friends", Action::Profiles, "social/friends.png", true, 13},
@@ -58,7 +58,7 @@ inline constexpr Panel SocialPanels[] = {
 };
 inline constexpr Panel VideoPanels[] = {
     {236, 222, 146, 148, "My Video\nApps", Action::Apps, "icons/my-video-apps.png", true, 22, 102},
-    {236, 372, 146, 148, "Video\nMarketplace", Action::None, "icons/video-marketplace.png", true, 22},
+    {236, 372, 146, 148, "Video\nMarketplace", Action::None, "icons/video-marketplace.png", true, 18},
     {384, 219, 308, 301, "The Dark Knight", Action::None, "thedarkkightvideo.jpg", false, 19},
     {694, 219, 148, 150, "Cloudy with a\nChance of Meatballs", Action::None, "cloudywithachanceofmeatballsvideo.jpg", false, 16},
     {844, 219, 198, 150, "Recent", Action::Recent, "icons/recent-dark.png", true, 30, 46, 0xffffff, 0x2b2b2b},
@@ -67,7 +67,7 @@ inline constexpr Panel VideoPanels[] = {
 };
 inline constexpr Panel MusicPanels[] = {
     {236, 222, 148, 148, "Music Player", Action::Apps, "music.png", true, 22},
-    {236, 372, 148, 148, "Music\nMarketplace", Action::None, "icons/music-marketplace.png", true, 22},
+    {236, 372, 148, 148, "Music\nMarketplace", Action::None, "icons/music-marketplace.png", true, 18},
     {386, 222, 306, 298, "Overexposed", Action::None, "overexposedmusic.jpg", false, 23, 58, 0x028d02, 0xffffff, "Maroon 5 - Overexposed"},
     {694, 222, 158, 148, "Recent Music", Action::None, "evanescencerecent.jpg", false, 22},
     {854, 222, 188, 148, "search", Action::Search, "icons/search.png", true, 23, 52, 0x191919},
