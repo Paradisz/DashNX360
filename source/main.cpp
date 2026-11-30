@@ -1049,7 +1049,7 @@ void Dashboard::renderMetro() const {
         const int labelSize = std::max(12, scale(panel.fontSize));
         const auto* openTitle = panel.action == Action::Tray && runningTitle && home.hasRunningTitle()
             ? &*runningTitle : nullptr;
-        const std::string_view label = openTitle ? openTitle->name : panel.label;
+        const std::string_view label = openTitle ? std::string_view(openTitle->name) : std::string_view(panel.label);
         const auto lineBreak = label.find('\n');
         const bool overrideTile = panel.action == Action::OverrideHost;
         const bool twoLines = lineBreak != std::string_view::npos || panel.subtitle;
