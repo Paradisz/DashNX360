@@ -20,7 +20,18 @@ DashNX360 brings the Metro dashboard, Blades, and Xbox Guide to a Switch running
 - **HOME replacement** — Use the HOME ZIP on an Atmosphère EmuMMC setup. Back up any existing HOME replacement, copy the contents of `sd-root/` to the SD root, and reboot into the same EmuMMC. Keep `switch/dashx360switch/state.txt` when upgrading to preserve your settings. See the [HOME guide](home/README.md) for the file layout and rollback steps.
 - **Homebrew Menu app** — Copy the NRO into `switch/` and open it from the Homebrew Menu. System-level controls and direct title override are features of the HOME build.
 
-v1.7.8 is the release baseline for this repository. The HOME and NRO builds and release archives were checked off-device. Wi‑Fi switching and Bluetooth pairing still need Switch testing. Bluetooth audio requires firmware 13.0.0 or later.
+The v1.7.8 launch fix was confirmed on a Switch. Retail games and repeat Title Override launches worked after closing homebrew. Wi‑Fi switching and Bluetooth pairing still need Switch testing. Bluetooth audio requires firmware 13.0.0 or later.
+
+## Find your way around
+
+| I want to… | Where to go |
+| --- | --- |
+| Launch a game | **Games → My Games** |
+| Run homebrew | **Apps → My Apps**, then choose **Applet Mode** or **Title Override** |
+| Set the Title Override host | **Settings → Preferences → Title Override** |
+| Adjust brightness, volume, or wireless settings | **Settings → System** |
+
+Found a bug? Include your Switch firmware, Atmosphère version, DashNX360 version, and the steps to reproduce it. [Open an issue](https://github.com/Paradisz/DashNX360/issues/new)
 
 ## Build from source
 
