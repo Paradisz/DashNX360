@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cerrno>
+#include <charconv>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -81,7 +82,8 @@ Result writeConfig(FILE* file, size_t offset, std::string_view text) {
 }
 }
 
-Result clearTitleOverride() {
+Result clearTitleOverride(u64* pendingTitle) {
+    if (pendingTitle) *pendingTitle = 0;
     ConfigFile file(std::fopen(ConfigPath, "rb"), std::fclose);
     if (!file) return errno == ENOENT ? 0 : ConfigIoError;
 
@@ -90,11 +92,20 @@ Result clearTitleOverride() {
     if (R_FAILED(result)) return result;
     const size_t offset = managedIdOffset(contents);
     if (offset == contents.npos) return contents.find(Marker) != contents.npos ? ConfigUnavailable : 0;
-    if (std::string_view(contents).substr(offset, DisabledId.size()) == DisabledId) return 0;
+    const auto id = std::string_view(contents).substr(offset, DisabledId.size());
+    if (id == DisabledId) return 0;
 
+    if (pendingTitle) {
+        const auto [end, error] = std::from_chars(id.data(), id.data() + id.size(), *pendingTitle, 16);
+        if (error != std::errc{} || end != id.data() + id.size()) *pendingTitle = 0;
+    }
+    // Horizon may reject a write-open while the same file is still open for reading.
+    file.reset();
     file.reset(std::fopen(ConfigPath, "r+b"));
     if (!file) return ConfigIoError;
-    return writeConfig(file.get(), offset, DisabledId);
+    const Result cleared = writeConfig(file.get(), offset, DisabledId);
+    if (R_SUCCEEDED(cleared) && pendingTitle) *pendingTitle = 0;
+    return cleared;
 }
 
 Result armTitleOverride(u64 programId) {

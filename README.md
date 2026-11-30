@@ -4,7 +4,7 @@
 
 DashNX360 brings the Metro dashboard, Blades, and Xbox Guide to a Switch running Atmosphère. Browse your installed games and homebrew, pin favorites, and pick up where you left off with the HOME button.
 
-[**Download v1.7.7**](https://github.com/Paradisz/DashNX360/releases/tag/v1.7.7) · [HOME setup and rollback](home/README.md) · [Code reuse](LICENSE.md)
+[**Download v1.7.8**](https://github.com/Paradisz/DashNX360/releases/tag/v1.7.8) · [HOME setup and rollback](home/README.md) · [Code reuse](LICENSE.md)
 
 ## What’s inside
 
@@ -15,12 +15,12 @@ DashNX360 brings the Metro dashboard, Blades, and Xbox Guide to a Switch running
 | **My Apps** | Launch the selected `.nro` in Applet Mode or through the host title you select in Settings. |
 | **System settings** | Adjust brightness and volume, switch saved Wi‑Fi networks, edit IPv4 and DNS settings, and pair controllers or Bluetooth audio devices. |
 
-## Install v1.7.7
+## Install v1.7.8
 
 - **HOME replacement** — Use the HOME ZIP on an Atmosphère EmuMMC setup. Back up any existing HOME replacement, copy the contents of `sd-root/` to the SD root, and reboot into the same EmuMMC. Keep `switch/dashx360switch/state.txt` when upgrading to preserve your settings. See the [HOME guide](home/README.md) for the file layout and rollback steps.
 - **Homebrew Menu app** — Copy the NRO into `switch/` and open it from the Homebrew Menu. System-level controls and direct title override are features of the HOME build.
 
-v1.7.7 is the release baseline for this repository. The HOME and NRO builds and release archives were checked off-device. Wi‑Fi switching and Bluetooth pairing still need Switch testing. Bluetooth audio requires firmware 13.0.0 or later.
+v1.7.8 is the release baseline for this repository. The HOME and NRO builds and release archives were checked off-device. Wi‑Fi switching and Bluetooth pairing still need Switch testing. Bluetooth audio requires firmware 13.0.0 or later.
 
 ## Build from source
 

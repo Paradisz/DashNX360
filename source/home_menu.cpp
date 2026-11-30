@@ -38,7 +38,10 @@ void logLaunchFailure(u64 title, const char* stage, Result result) {
 }
 
 HomeMenu::HomeMenu() {
-    if (enabled()) logLaunchFailure(0, "recover-override", clearTitleOverride());
+    if (enabled()) {
+        const Result result = clearTitleOverride(&armedOverrideTitle);
+        logLaunchFailure(armedOverrideTitle, "recover-override", result);
+    }
 }
 
 HomeMenu::~HomeMenu() {
