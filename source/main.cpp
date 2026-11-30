@@ -76,7 +76,7 @@ struct Dashboard {
     std::string gameStatus, profileStatus, title, message, self;
     ConsoleInfo info;
     std::array<int, SectionCount> focus{};
-    int metro = Home, row = 0, guidePage = 0, guideRow = 0;
+    int metro = Home, row = 0, guidePage = 2, guideRow = 0;
     int playerScroll = 0;
     int slide = 0, guideSlide = 0, theme = 0;
     std::vector<ThemePackage> themePackages;
@@ -143,19 +143,26 @@ struct Dashboard {
 
     std::vector<Row> guideActions() const {
         switch (guidePage) {
-        case 1: return {{"Local Profiles", {}, nullptr, Action::Profiles}, {"Recent", {}, nullptr, Action::Recent},
+        case 0: return {{"My Games", {}, nullptr, Action::Games}, {"My Apps", {}, nullptr, Action::Apps},
                         {"My Pins", {}, nullptr, Action::Pins}, {"Search", {}, nullptr, Action::Search}};
-        case 2:
+        case 1: return {{"Sign In or Out", {}, nullptr, Action::Profiles}, {"Recent", {}, nullptr, Action::Recent}};
+        case 3: return {{"My Video Apps", {}, nullptr, Action::Apps}, {"Music Player", {}, nullptr, Action::Apps}};
+        case 4:
             if (HomeMenu::enabled()) {
-                return {{"Console Settings", {}, nullptr, Action::Settings}, {"Controllers", {}, nullptr, Action::Controllers},
-                        {"Resume Game", {}, nullptr, Action::ResumeGame}, {"Close Game", {}, nullptr, Action::CloseGame}};
+                return {{"System Settings", {}, nullptr, Action::System}, {"Console Settings", {}, nullptr, Action::Settings},
+                        {"Controllers", {}, nullptr, Action::Controllers}, {"Resume Game", {}, nullptr, Action::ResumeGame},
+                        {"Close Game", {}, nullptr, Action::CloseGame}};
             }
             return {{"Console Settings", {}, nullptr, Action::Settings}, {"System Information", {}, nullptr, Action::SystemInfo},
                     {"Controllers", {}, nullptr, Action::Controllers}, {"Exit to Loader", {}, nullptr, Action::Exit}};
         default:
-            std::vector<Row> items{{"Games Library", {}, nullptr, Action::Games}, {"My Apps", {}, nullptr, Action::Apps},
-                                   {"Recent", {}, nullptr, Action::Recent}, {"Console Settings", {}, nullptr, Action::Settings}};
-            if (HomeMenu::enabled()) items.push_back({"Close Game", {}, nullptr, Action::CloseGame});
+            std::vector<Row> items{{"Xbox Home", {}, nullptr, Action::XboxHome}, {"My Games", {}, nullptr, Action::Games},
+                                   {"My Apps", {}, nullptr, Action::Apps}, {"Recent", {}, nullptr, Action::Recent},
+                                   {"Console Settings", {}, nullptr, Action::Settings}};
+            if (HomeMenu::enabled()) {
+                if (runningTitle && home.hasRunningTitle()) items.push_back({runningTitle->name, {}, nullptr, Action::ResumeGame});
+                items.push_back({"Close Game", {}, nullptr, Action::CloseGame});
+            }
             return items;
         }
     }
@@ -577,6 +584,12 @@ void Dashboard::selectConnectionRow(const Row& item) {
 }
 
 void Dashboard::open(Action action) {
+    if (action == Action::XboxHome) {
+        guide = list = gameLibrary = gamesClosing = choosingOverride = false;
+        metro = Home;
+        closeAudioSettings();
+        return;
+    }
     if (action == Action::Tray) {
         if (runningTitle && home.active()) {
             open(Action::ResumeGame);
@@ -877,7 +890,9 @@ void Dashboard::open(Action action) {
 
 void Dashboard::switchSection(int direction) {
     if (guide) {
-        guidePage = (guidePage + direction + 3) % 3;
+        const int page = std::clamp(guidePage + direction, 0, 4);
+        if (page == guidePage) return;
+        guidePage = page;
         guideRow = 0;
         guideSlide = 30 * direction;
         return;
@@ -1306,38 +1321,67 @@ const char* menuIcon(Action action) {
 }
 
 void Dashboard::renderGuide() const {
-    shade(0, 0, Width, Height, Black, 210);
+    shade(0, 0, Width, Height, Black, 230);
+    constexpr auto chrome = rgb(0xe8eaeb);
+    constexpr int edges[] = {0, 48, 106, 596, 649, 694};
+    constexpr const char* tabs[] = {"Games & Apps", "Profile", "Xbox Home", "Media", "Settings"};
+    constexpr unsigned backgrounds[] = {0xbbc6cc, 0xe8eeee, 0xe5eaeb, 0x47545d, 0xbbc6cc};
     const int x = scale(314) + guideSlide;
     const int y = scale(204);
     const int height = scale(315);
-    constexpr int edges[] = {0, 48, 106, 596, 649, 694};
-    constexpr auto outer = rgb(0xbbc6cc), inner = rgb(0xe8eeee);
-    const auto options = guideActions();
-    text(scale(354), scale(187), 18, "Xbox Guide", White);
-    text(scale(802), scale(174), 17, info.battery, White, 125);
+    text(scale(354), scale(187), scale(23), "Xbox Guide", chrome);
+    const auto* profile = selectedProfile();
+    if (profile && !profile->icon.empty()) icon(scale(607), scale(146), profile->icon, scale(48));
+
+    const int batteryX = scale(802), batteryY = scale(158);
+    outline(batteryX, batteryY, 19, 9, chrome, 1);
+    rect(batteryX + 20, batteryY + 2, 3, 5, chrome);
+    int charge = 0;
+    const auto [end, error] = std::from_chars(info.battery.data(), info.battery.data() + info.battery.size(), charge);
+    if (error == std::errc{} && end != info.battery.data()) {
+        rect(batteryX + 2, batteryY + 2, 15 * std::clamp(charge, 0, 100) / 100, 5, chrome);
+    }
+    const auto now = std::time(nullptr);
+    char clock[16]{};
+    if (const auto* local = std::localtime(&now)) std::strftime(clock, sizeof(clock), "%I:%M %p", local);
+    text(scale(798), scale(200), scale(21), clock[0] == '0' ? clock + 1 : clock, chrome);
+
     for (int i = 0; i < 5; ++i) {
         const int left = x + scale(edges[i]);
-        rect(left, y, scale(edges[i + 1]) - scale(edges[i]), height,
-             i == 2 ? rgb(0xe5eaeb) : (i % 2 ? inner : outer));
-        if (i != 2) rect(left, y, 1, height, rgb(0x9ba5aa));
+        const int width = scale(edges[i + 1]) - scale(edges[i]);
+        rect(left, y, width, height, rgb(backgrounds[i]));
+        if (i == 2) continue;
+        rect(i < 2 ? left + width - 1 : left, y, 1, height, rgb(i == 3 ? 0x3e4a52 : 0x9ba5aa));
+        const int page = guidePage + i - 2;
+        if (page < 0 || page >= int(std::size(tabs))) continue;
+        const std::string_view label = page == 1 && profile ? std::string_view(profile->name) : tabs[page];
+        verticalText(left + width / 2 - 5, y + height / 2, scale(20), label,
+                     rgb(i == 3 ? 0xdde2e4 : 0x4a555d));
     }
-    constexpr const char* labels[] = {"Guide", "Social", "Settings"};
+
+    const auto options = guideActions();
     const int content = x + scale(106);
     const int width = scale(596) - scale(106);
-    text(content + 13, y + 25, 20, labels[guidePage], Dark);
     for (int i = 0; i < int(options.size()); ++i) {
-        const int rowY = y + 35 + i * scale(42);
-        rect(content, rowY, width, scale(42) - 1, i == guideRow ? Green : rgb(0xe5eaeb));
-        rect(content, rowY + scale(42) - 1, width, 1, rgb(0xc0c8ca));
-        if (const char* icon = menuIcon(options[i].action)) {
-            rect(content + 10, rowY + 4, 22, 22, rgb(0x86938d));
-            picture(content + 11, rowY + 5, 20, 20, loadPicture(icon), false);
+        const int top = y + scale(i * 42);
+        const int bottom = y + scale((i + 1) * 42);
+        const bool selected = i == guideRow;
+        if (selected) rect(content, top, width, bottom - top, Green);
+        rect(content, bottom - 1, width, 1, rgb(0xc0c8ca));
+        text(content + scale(18), top + scale(28), scale(20), options[i].label,
+             selected ? White : rgb(0x333638), width - scale(63));
+        if (const char* artwork = menuIcon(options[i].action)) {
+            const int iconX = content + width - scale(37);
+            picture(iconX, top + scale(9), scale(23), scale(23), loadPicture(artwork), false);
         }
-        text(content + 42, rowY + 21, 19, options[i].label, i == guideRow ? White : Dark);
     }
-    text(x + scale(48) + 9, y + height / 2, 16, "L", Dark);
-    text(x + scale(596) + 12, y + height / 2, 16, "R", Dark);
-    text(x + 15, y + height + 26, 16, "A  Select     B  Close     L / R  Tab", White);
+    const int footer = y + height + scale(18);
+    const int hint = x + scale(22);
+    picture(hint, footer, 15, 15, loadPicture("icons/button-a.png"), false);
+    text(hint + 21, footer + 12, scale(18), "Select", chrome);
+    rect(hint + 72, footer, 15, 15, rgb(0xd63d3d));
+    text(hint + 76, footer + 12, 11, "B", White);
+    text(hint + 93, footer + 12, scale(18), "Back", chrome);
 }
 
 void Dashboard::render() const {
@@ -1422,6 +1466,7 @@ int main(int argc, char** argv) {
     while (dashboard.running && dashboard.home.update(redraw)) {
         if (dashboard.runningTitle && !dashboard.home.hasRunningTitle()) {
             dashboard.runningTitle.reset();
+            if (dashboard.guide) dashboard.guideRow = std::min(dashboard.guideRow, int(dashboard.guideActions().size()) - 1);
             redraw = true;
         }
         if (dashboard.home.gameInForeground()) {
@@ -1491,7 +1536,11 @@ int main(int argc, char** argv) {
                 sound.play(Cue::Move);
             } else {
                 dashboard.guide = !dashboard.guide;
-                if (dashboard.guide) dashboard.guideSlide = -80;
+                if (dashboard.guide) {
+                    dashboard.guidePage = 2;
+                    dashboard.guideRow = 0;
+                    dashboard.guideSlide = -80;
+                }
                 sound.play(dashboard.guide ? Cue::Guide : Cue::Back);
             }
         } else if (pressed & HidNpadButton_B) {
@@ -1523,7 +1572,10 @@ int main(int argc, char** argv) {
             }
         } else if ((pressed & HidNpadButton_A) && !dashboard.gamesClosing) {
             const bool wasGames = dashboard.gameLibrary;
-            if (dashboard.guide) dashboard.open(dashboard.guideActions()[dashboard.guideRow].action);
+            if (dashboard.guide) {
+                const auto options = dashboard.guideActions();
+                dashboard.open(options[std::min(dashboard.guideRow, int(options.size()) - 1)].action);
+            }
             else if (dashboard.list) {
                 if (!dashboard.rows.empty()) {
                     const auto& row = dashboard.rows[dashboard.row];

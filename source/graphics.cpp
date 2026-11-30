@@ -47,6 +47,13 @@ const Glyph& getGlyph(int size, uint32_t codepoint) {
     return glyphs.emplace(key, std::move(glyph)).first->second;
 }
 
+void blendGlyphPixel(Color& dest, Color color, unsigned a) {
+    const unsigned inverse = 255 - a;
+    const unsigned rb = (((color & 0xff00ff) * a + (dest & 0xff00ff) * inverse) >> 8) & 0xff00ff;
+    const unsigned g = (((color & 0xff00) * a + (dest & 0xff00) * inverse) >> 8) & 0xff00;
+    dest = a == 255 ? color : 0xff000000 | rb | g;
+}
+
 int drawGlyph(int x, int baseline, const Glyph& glyph, Color color, int right) {
     const int left = x + glyph.left;
     const int top = baseline + glyph.top;
@@ -56,10 +63,7 @@ int drawGlyph(int x, int baseline, const Glyph& glyph, Color color, int right) {
             const unsigned a = glyph.alpha[y * glyph.width + column];
             if (!a) continue;
             auto& dest = canvas[(top + y) * pitch + left + column];
-            const unsigned inverse = 255 - a;
-            const unsigned rb = (((color & 0xff00ff) * a + (dest & 0xff00ff) * inverse) >> 8) & 0xff00ff;
-            const unsigned g = (((color & 0xff00) * a + (dest & 0xff00) * inverse) >> 8) & 0xff00;
-            dest = a == 255 ? color : 0xff000000 | rb | g;
+            blendGlyphPixel(dest, color, a);
         }
     }
     return x + glyph.advance;
@@ -154,6 +158,30 @@ void text(int x, int baseline, int size, std::string_view label, Color color, in
     if (truncated && x <= textRight) {
         const auto& dot = getGlyph(size, '.');
         for (int i = 0; i < 3; ++i) x = drawGlyph(x, baseline, dot, color, right);
+    }
+}
+
+void verticalText(int x, int center, int size, std::string_view label, Color color) {
+    int advance = 0;
+    for (auto remaining = label; !remaining.empty();) {
+        if (const auto codepoint = nextCodepoint(remaining)) advance += getGlyph(size, codepoint).advance;
+    }
+    int pen = center - advance / 2;
+    while (!label.empty()) {
+        const auto codepoint = nextCodepoint(label);
+        if (!codepoint) continue;
+        const auto& glyph = getGlyph(size, codepoint);
+        for (int row = 0; row < glyph.height; ++row) {
+            const int px = x - glyph.top - row;
+            if (px < 0 || px >= Width) continue;
+            for (int column = 0; column < glyph.width; ++column) {
+                const int py = pen + glyph.left + column;
+                if (py < 0 || py >= Height) continue;
+                const unsigned alpha = glyph.alpha[row * glyph.width + column];
+                if (alpha) blendGlyphPixel(canvas[py * pitch + px], color, alpha);
+            }
+        }
+        pen += glyph.advance;
     }
 }
 

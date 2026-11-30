@@ -3,7 +3,7 @@
 #include <span>
 
 enum class Action {
-    None, Tray, Games, Apps, Profiles, Recent, Pins, Search, Settings, System, SystemInfo, Brightness, Volume, WiFi, ToggleWiFi, SavedWiFi, ConnectWiFi, AddWiFi, NetworkSettings, EditDns, AutoDns, EditIp, AutoIp, WirelessControllers, BluetoothAudio, ScanAudio, ConnectAudio, Controllers, StartupAnimation, Themes, OverrideHost, AddUser, SignOut, SkipSignIn, ResumeGame, CloseGame, Exit
+    None, XboxHome, Tray, Games, Apps, Profiles, Recent, Pins, Search, Settings, System, SystemInfo, Brightness, Volume, WiFi, ToggleWiFi, SavedWiFi, ConnectWiFi, AddWiFi, NetworkSettings, EditDns, AutoDns, EditIp, AutoIp, WirelessControllers, BluetoothAudio, ScanAudio, ConnectAudio, Controllers, StartupAnimation, Themes, OverrideHost, AddUser, SignOut, SkipSignIn, ResumeGame, CloseGame, Exit
 };
 enum Section { Bing, Home, Social, Video, Games, Music, Apps, Settings, SectionCount };
 
